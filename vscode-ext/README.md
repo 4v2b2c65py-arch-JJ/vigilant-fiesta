@@ -4,8 +4,11 @@ A VS Code extension with a Python backend for GitHub release integration and aut
 
 ## Quick Install
 
-**Install from VS Code Marketplace** (when published):
-[vscode:extension/kkqm-shadow.kkqm-shadow-backend](vscode:extension/kkqm-shadow.kkqm-shadow-backend)
+**One-click install in VS Code** (click to open & install):
+
+[**Install KKQM Shadow Backend**](vscode:extension/kkqm-shadow.kkqm-shadow-backend)
+
+Or manually: Extensions view (`Ctrl+Shift+X`) → search `KKQM Shadow Backend` → Install.
 
 **Install from VSIX** (downloaded from GitHub Releases):
 1. Download the `.vsix` from the [GitHub Releases](https://github.com/4v2b2c65py-arch-JJ/vigilant-fiesta/releases) page
