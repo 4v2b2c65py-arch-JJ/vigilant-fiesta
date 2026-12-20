@@ -1,0 +1,46 @@
+name: publish
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (e.g. 1.0.1)'
+        required: false
+        type: string
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        working-directory: vscode-ext
+        run: npm ci
+
+      - name: Compile TypeScript
+        working-directory: vscode-ext
+        run: npm run compile
+
+      - name: Package extension
+        working-directory: vscode-ext
+        run: npx vsce package
+
+      - name: Publish to marketplace
+        working-directory: vscode-ext
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            npx vsce publish "${{ inputs.version }}"
+          else
+            npx vsce publish
+          fi
