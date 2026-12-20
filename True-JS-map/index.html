@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KKQM SHADOW · Black Hole Universe</title>
+    <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; }
+    #renderCanvas { width: 100vw; height: 100vh; display: block; }
+    #ui-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+    .panel { pointer-events: auto; background: linear-gradient(155deg, rgba(22,30,44,0.66), rgba(8,12,20,0.62)); border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; padding: 16px; color: #d8ffef; font-size: 13px; backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); box-shadow: 0 10px 36px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.09); transition: transform 0.35s cubic-bezier(0.22,1,0.36,1), box-shadow 0.35s; animation: panelIn 0.7s cubic-bezier(0.22,1,0.36,1) both; }
+    .panel:hover { transform: translateY(-2px); box-shadow: 0 16px 44px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12); }
+    @keyframes panelIn { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .panel::-webkit-scrollbar, .sector-list::-webkit-scrollbar { width: 6px; }
+    .panel::-webkit-scrollbar-thumb { background: rgba(0,255,170,0.35); border-radius: 3px; }
+    #controls-panel { position: absolute; top: 20px; left: 20px; min-width: 300px; max-height: 44vh; overflow-y: auto; animation-delay: 0.05s; }
+    #info-panel { position: absolute; top: 20px; right: 20px; min-width: 280px; max-height: 60vh; overflow-y: auto; text-align: right; animation-delay: 0.12s; }
+    #scanPanel { position: absolute; bottom: 20px; left: 20px; width: 350px; max-height: 42vh; overflow-y: auto; font-size: 12px; line-height: 1.55; animation-delay: 0.18s; }
+    #statusPanel { position: absolute; bottom: 20px; left: 50%; translate: -50% 0; width: 470px; max-width: 92vw; max-height: 38vh; overflow-y: auto; font-size: 12px; line-height: 1.55; animation-delay: 0.24s; }
+    .scan-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+    .scan-row select, .scan-row input { background: rgba(0,0,0,0.45); border: 1px solid rgba(0,255,170,0.4); color: #d8ffef; border-radius: 999px; padding: 5px 10px; font-size: 12px; }
+    .scan-row input { width: 90px; }
+    .cheat-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .cheat-btn { background: rgba(0,255,170,0.10); border: 1px solid rgba(0,255,170,0.55); color: #00ffaa; border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 11px; letter-spacing: 0.4px; transition: all 0.25s cubic-bezier(0.22,1,0.36,1); }
+    .cheat-btn:hover { background: rgba(0,255,170,0.28); transform: translateY(-1px); }
+    .cheat-btn:active { transform: scale(0.96); }
+    .cheat-btn.armed { background: rgba(255,170,0,0.85); border-color: #ffaa00; color: #1a1200; font-weight: bold; animation: pulseArm 0.8s ease-in-out infinite; }
+    @keyframes pulseArm { 0%,100% { box-shadow: 0 0 0 0 rgba(255,170,0,0.5); } 50% { box-shadow: 0 0 0 7px rgba(255,170,0,0); } }
+    .scan-count { color: #7df9ff; font-weight: bold; margin-bottom: 4px; }
+    #scan-log { margin-top: 8px; opacity: 0.85; font-size: 11px; border-top: 1px solid rgba(0,255,170,0.18); padding-top: 6px; }
+    .backtest-row.PASS { color: #5eff9a; }
+    .backtest-row.FAIL { color: #ff8a7a; }
+    .patch-card, .issue-card { background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.10); border-radius: 12px; padding: 8px 10px; margin: 6px 0; }
+    .issue-card { border-color: rgba(255,170,0,0.45); }
+    .patch-title, .issue-title { color: #7df9ff; font-weight: bold; font-size: 12px; }
+    .issue-title { color: #ffb35c; }
+    .patch-line { font-size: 11px; opacity: 0.88; }
+    .patch-fix { color: #5eff9a; opacity: 1; }
+    .patch-files { opacity: 0.55; font-family: monospace; }
+    .status-ok { color: #5eff9a; }
+    #status-context { color: #7df9ff; font-size: 11px; border-bottom: 1px solid rgba(0,255,170,0.2); padding-bottom: 6px; margin-bottom: 6px; }
+    #cast-overlay { position: fixed; top: 38%; left: 50%; transform: translate(-50%,-50%); z-index: 60; pointer-events: none; font-size: 54px; font-weight: 900; letter-spacing: 6px; color: #fff; text-shadow: 0 0 18px #00d4ff, 0 0 60px #00ffaa; opacity: 0; font-family: 'Segoe UI', sans-serif; }
+    #cast-overlay.show { animation: castFlash 1.8s cubic-bezier(0.22,1,0.36,1) both; }
+    @keyframes castFlash { 0% { opacity: 0; transform: translate(-50%,-50%) scale(0.7); letter-spacing: 2px; } 18% { opacity: 1; transform: translate(-50%,-50%) scale(1.08); letter-spacing: 10px; } 30% { transform: translate(-50%,-50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-58%) scale(1.02); } }
+    .panel h3 { margin-bottom: 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #00ffaa33; padding-bottom: 8px; }
+    .control-row { margin-bottom: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .control-row label { min-width: 100px; font-size: 12px; opacity: 0.8; }
+    .control-row input[type="range"] { flex: 1; min-width: 120px; accent-color: #00ffaa; }
+    .control-row input[type="number"] { width: 60px; background: rgba(0,0,0,0.5); border: 1px solid #00ffaa44; color: #00ffaa; padding: 4px 8px; border-radius: 4px; }
+    .control-row select { background: rgba(0,0,0,0.5); border: 1px solid #00ffaa44; color: #00ffaa; padding: 4px 8px; border-radius: 4px; }
+    .btn { background: rgba(0,255,170,0.08); border: 1px solid rgba(0,255,170,0.6); color: #00ffaa; padding: 7px 16px; border-radius: 999px; cursor: pointer; transition: all 0.25s cubic-bezier(0.22,1,0.36,1); font-size: 12px; backdrop-filter: blur(8px); }
+    .btn:hover { background: rgba(0,255,170,0.85); color: #000; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,255,170,0.35); }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: #00ffaa; color: #000; }
+    .sector-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .sector-item { display: flex; align-items: center; gap: 8px; background: rgba(0,255,170,0.05); padding: 8px; border-radius: 4px; border: 1px solid #00ffaa22; }
+    .sector-color { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #00ffaa; flex-shrink: 0; }
+    .info-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #00ffaa11; font-size: 12px; }
+    .info-label { opacity: 0.7; }
+    .info-value { color: #fff; font-family: monospace; }
+    .model-toggle { display: flex; gap: 8px; margin-top: 8px; }
+    .model-toggle button { flex: 1; }
+    .model-toggle button.active { background: #00ffaa; color: #000; }
+    #loading { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #00ffaa; font-size: 18px; z-index: 100; display: none; }
+    .delta-vis { height: 60px; background: rgba(0,0,0,0.3); border-radius: 4px; margin-top: 8px; position: relative; border: 1px solid #00ffaa22; }
+    .delta-ring { position: absolute; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; border-radius: 50%; background: #00ffaa; pointer-events: none; }
+    #meshPanel { position: absolute; bottom: 20px; right: 20px; width: 330px; max-height: 48vh; overflow-y: auto; font-size: 12px; line-height: 1.6; }
+    #meshPanel h4 { color: #00ffaa; margin: 12px 0 6px 0; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+    .mesh-callsign { color: #7df9ff; font-size: 15px; font-weight: bold; }
+    .mesh-dim { opacity: 0.7; font-size: 11px; }
+    .mesh-dest-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 0; }
+    #jester-hand { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+    .jester-card { background: rgba(0,0,0,0.5); border: 2px solid #9fd8ff; border-radius: 12px; padding: 10px 8px; min-width: 118px; max-width: 150px; cursor: pointer; font-size: 11px; line-height: 1.45; white-space: pre-line; text-align: left; transition: all 0.25s cubic-bezier(0.22,1,0.36,1); }
+    .jester-card:hover { transform: translateY(-3px) rotate(-1deg); box-shadow: 0 8px 22px rgba(0,0,0,0.5); }
+    .jester-card:active { transform: scale(0.96); }
+    #cortex-narrative { white-space: pre-line; font-style: italic; opacity: 0.9; }
+    .fly-btn { background: rgba(0,255,170,0.08); border: 1px solid #00ffaa; color: #00ffaa; border-radius: 4px; padding: 2px 8px; cursor: pointer; font-size: 10px; flex-shrink: 0; }
+    .fly-btn:hover { background: #00ffaa; color: #000; }
+    .app-identifier {
+      position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+      text-align: center; pointer-events: none; user-select: none;
+      padding: 10px 20px; border-radius: 15px;
+      background: linear-gradient(155deg, rgba(22,30,44,0.86), rgba(8,12,20,0.8));
+      border: 1px solid rgba(125,249,255,0.30);
+      box-shadow: 0 10px 34px rgba(0,0,0,0.5), 0 0 34px rgba(0,212,255,0.10);
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
+    }
+    .ai-main { font-size: 15px; font-weight: 900; letter-spacing: 2.4px; color: #eafff9; text-shadow: 0 0 14px #00d4ff; }
+    .ai-sub { font-size: 10.5px; color: #8fa6b8; letter-spacing: 0.5px; margin-top: 3px; }
+    .ai-sub b { color: #7df9ff; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <canvas id="renderCanvas"></canvas>
+  <div id="ui-overlay">
+    <div class="app-identifier">
+      <div class="ai-main">◈ KKQM SHADOW</div>
+      <div class="ai-sub">model <b>kkqm-shadow</b> · <span id="appIdentity">locating IP node…</span></div>
+    </div>
+
+    <div id="controls-panel" class="panel">
+      <h3>Universe Controls</h3>
+      
+      <div class="control-row">
+        <label>Model Type</label>
+        <div class="model-toggle">
+          <button id="btn-flat" class="btn active">Flat (Platos/Δ360)</button>
+          <button id="btn-round" class="btn">Round (0deltq 360)</button>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <label>Delta Density</label>
+        <input type="range" id="deltaDensity" min="12" max="360" value="72" step="12">
+        <input type="number" id="deltaDensityNum" value="72" min="12" max="360" step="12">
+      </div>
+
+      <div class="control-row">
+        <label>Spiral Arms</label>
+        <input type="range" id="spiralArms" min="1" max="8" value="2" step="1">
+        <input type="number" id="spiralArmsNum" value="2" min="1" max="8" step="1">
+      </div>
+
+      <div class="control-row">
+        <label>Spiral Tightness</label>
+        <input type="range" id="spiralTightness" min="0.1" max="3" value="0.5" step="0.1">
+        <input type="number" id="spiralTightnessNum" value="0.5" min="0.1" max="3" step="0.1">
+      </div>
+
+      <div class="control-row">
+        <label>C-Curve Height</label>
+        <input type="range" id="curveHeight" min="5" max="50" value="20" step="1">
+        <input type="number" id="curveHeightNum" value="20" min="5" max="50" step="1">
+      </div>
+
+      <div class="control-row">
+        <label>Delta Layers</label>
+        <input type="range" id="deltaLayers" min="1" max="12" value="4" step="1">
+        <input type="number" id="deltaLayersNum" value="4" min="1" max="12" step="1">
+      </div>
+
+      <div class="control-row">
+        <label>Gravity Scale</label>
+        <input type="range" id="gravityScale" min="0.1" max="10" value="1" step="0.1">
+        <input type="number" id="gravityScaleNum" value="1" min="0.1" max="10" step="0.1">
+      </div>
+
+      <button id="btn-regenerate" class="btn primary" style="width: 100%; margin-top: 8px;">Regenerate Black Hole</button>
+
+      <h3 style="margin-top: 20px;">Sector Black Holes</h3>
+      <div class="sector-list" id="sector-list"></div>
+      <button id="btn-add-sector" class="btn" style="width: 100%; margin-top: 8px;">Add Sector Black Hole</button>
+    </div>
+
+    <div id="info-panel" class="panel">
+      <h3>Physics Data</h3>
+      <div class="info-row"><span class="info-label">Model</span><span class="info-value" id="info-model">Flat (Platos/Δ360)</span></div>
+      <div class="info-row"><span class="info-label">Delta Count</span><span class="info-value" id="info-deltas">72</span></div>
+      <div class="info-row"><span class="info-label">Delta Layers</span><span class="info-value" id="info-layers">4</span></div>
+      <div class="info-row"><span class="info-label">Spiral Arms</span><span class="info-value" id="info-arms">2</span></div>
+      <div class="info-row"><span class="info-label">Total Force (N)</span><span class="info-value" id="info-force">0</span></div>
+      <div class="info-row"><span class="info-label">Max Density Zone</span><span class="info-value" id="info-maxzone">-</span></div>
+      <div class="info-row"><span class="info-label">Active Sectors</span><span class="info-value" id="info-sectors">1</span></div>
+      <div class="info-row"><span class="info-label">FPS</span><span class="info-value" id="info-fps">0</span></div>
+    </div>
+
+    <div id="meshPanel" class="panel">
+      <h3>IP Mesh Node</h3>
+      <div id="mesh-identity">Locating your node in the universe…</div>
+      <h4>Destinations from your node</h4>
+      <div id="mesh-destinations"></div>
+      <h4>Mesh logins (this browser)</h4>
+      <div id="mesh-logins"></div>
+      <h4>Live peers (presence relay)</h4>
+      <div id="mesh-peers"></div>
+    </div>
+
+    <div id="scanPanel" class="panel">
+      <h3>Reality Scan · Sim Cheats</h3>
+      <div class="scan-row">
+        <button id="scan-first" class="cheat-btn">FIRST SCAN</button>
+        <select id="scan-filter">
+          <option value="changed">Changed value</option>
+          <option value="unchanged">Unchanged value</option>
+          <option value="increased">Increased value</option>
+          <option value="decreased">Decreased value</option>
+          <option value="greater">Greater than</option>
+          <option value="less">Less than</option>
+          <option value="equal">Equal to</option>
+          <option value="notEqual">Not equal to</option>
+        </select>
+        <input id="scan-value" type="number" placeholder="value" step="any">
+        <button id="scan-next" class="cheat-btn">NEXT SCAN</button>
+      </div>
+      <div id="scan-results">Scan the live simulation state (planet/BH/delta fields), change something in the sim, then Next Scan to isolate it.</div>
+      <h4 style="color:#00ffaa;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">CHEATS — ARM, THEN CONFIRM TO EXECUTE</h4>
+      <div class="cheat-grid">
+        <button class="cheat-btn" data-cheat="grav2" data-label="GRAVITY ×2">GRAVITY ×2</button>
+        <button class="cheat-btn" data-cheat="gravHalf" data-label="GRAVITY ÷2">GRAVITY ÷2</button>
+        <button class="cheat-btn" data-cheat="time2" data-label="TIME ×2">TIME ×2</button>
+        <button class="cheat-btn" data-cheat="timeQuarter" data-label="TIME ÷4">TIME ÷4</button>
+        <button class="cheat-btn" data-cheat="freeze" data-label="FREEZE SIM">FREEZE SIM</button>
+        <button class="cheat-btn" data-cheat="resetCheats" data-label="RESET CHEATS">RESET CHEATS</button>
+      </div>
+      <div class="scan-row">
+        <button id="backtest-run" class="cheat-btn">RUN GAME-vs-REALITY BACKTEST</button>
+      </div>
+      <div id="backtest-results"></div>
+      <div id="sync-score" class="scan-count">SYNC simulation↔reality: — (run the backtest)</div>
+      <div class="scan-row">
+        <button id="export-txt" class="cheat-btn">EXPORT TXT</button>
+        <button id="export-json" class="cheat-btn">EXPORT JSON</button>
+      </div>
+      <h4 style="color:#00ffaa;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">CYBERWARE BAY — PROSTHETIC AUGMENTS</h4>
+      <div id="cyberware-list" class="cheat-grid"></div>
+      <div class="mesh-dim">Based on 2025-26 advances: BCI tactile neuroprostheses (Pitt/Chicago), LUKE/Hero/Atom Touch AI arms. Hover an install button for its research basis + sim effect.</div>
+      <h4 style="color:#00ffaa;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">CORTEX CONSOLE — CHEAT CODES</h4>
+      <div id="persona-info" class="mesh-dim">Persona materializes after IP location…</div>
+      <div class="scan-row">
+        <input id="cortex-input" type="text" placeholder="ENTER CODE" style="width:170px;text-transform:uppercase;">
+        <button id="cortex-load" class="cheat-btn">LOAD VIA CORTEX</button>
+      </div>
+      <div class="mesh-dim">Codes: your personal code (persona line) · WARP · ANTIGRAV · FREEZE · SPLIT · ECHO · SYNC · WAVEUP/WAVEDOWN · CURVEUP/CURVEDOWN · RESETALL · PERSONA · MAXIMISE · FOOL · IDIOT · GREY · BLOOD · QUESTIONREALITY. Every code is a cortex signal routed via blood→network card above.</div>
+      <h4 style="color:#00ffaa;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">WAV ALTER — WAVE / GAME DATA</h4>
+      <div class="scan-row">
+        <button class="cheat-btn" data-wave="tightness:up">WAVE TIGHTNESS ▲</button>
+        <button class="cheat-btn" data-wave="tightness:down">WAVE TIGHTNESS ▼</button>
+        <button class="cheat-btn" data-wave="curve:up">CURVE ▲</button>
+        <button class="cheat-btn" data-wave="curve:down">CURVE ▼</button>
+      </div>
+      <h4 style="color:#00ffaa;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">MAGIC GRIMOIRE — ATOMIC → MAGUS → GOD</h4>
+      <div id="mana-label" class="scan-count">MANA —</div>
+      <div id="spell-list" class="cheat-grid"></div>
+      <div class="mesh-dim">Mana flows from harvested dimensions (backtested realities). Shadow Dissolution: dissolve into Mach-6 particles at balanced mana — that balance primes Atomic.</div>
+      <h4 style="color:#00ffaa;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">GRIMWARE DISCOVERY — WEB VIDEO PHENOMENA</h4>
+      <div class="scan-row">
+        <input id="grimware-query" type="text" placeholder="magic casting phenomenon" style="width:200px;">
+        <button id="grimware-discover" class="cheat-btn">DISCOVER (SKIP-SCAN)</button>
+      </div>
+      <div id="grimware-results">Skip-scan web-video metadata via ATLAS → decode phenomenon → castable spell, with casting animation.</div>
+      <h4 style="color:#00ffaa;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">ATLAS SYSTEM LINK</h4>
+      <div class="scan-row">
+        <button id="atlas-scan" class="cheat-btn">SCAN ATLAS INTERFACE</button>
+      </div>
+      <div id="atlas-status" class="mesh-dim">Not scanned yet. Set VITE_ATLAS_URL to link the live ATLAS hub; otherwise the local atlat snapshot is used.</div>
+      <h4 style="color:#ffd75c;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">🃏 JESTER DECK — SKILL ACTIVATION CARDS</h4>
+      <div id="jester-label" class="mesh-dim">Jester materializes with your identity…</div>
+      <div id="jester-hand"></div>
+      <div class="scan-row"><button id="jester-redraw" class="cheat-btn">REDRAW HAND</button></div>
+      <div class="mesh-dim">Seeded by your callsign: your deck order is bound to your login. Playing a card activates its skill through the normal gates — spells (mana/cooldown/sync), cheats, augments, cortex codes, the Fool, the Idiot, Maximise. Rejected casts KEEP the card. Grimware-decoded spells join the rotation.</div>
+      <h4 style="color:#ffd75c;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">SOUL CONTRACTS — MAXIMISE ON LIMIT</h4>
+      <div id="soul-label" class="scan-count">SOUL LIMIT —</div>
+      <div id="soul-axes" class="mesh-dim">MAXIMISES — LIMIT 0% · SOUL 0% · FATE 0%</div>
+      <div class="scan-row"><button id="soul-maximise" class="cheat-btn">MAXIMISE ON LIMIT (needs balanced mana ≥95%)</button></div>
+      <div class="scan-row">
+        <button id="fool-read" class="cheat-btn">🃏 THE FOOL — READ PATTERN (instant, no analysis)</button>
+        <button id="idiot-decree" class="cheat-btn">THE IDIOT — DECIDE FULLY (fate interference)</button>
+      </div>
+      <div id="soul-list"></div>
+      <div class="mesh-dim">Maximise on the limit PERMITS contracting soul profiles (primary, the Jester shadow, live peers, harvested dimensions, ARTHUR GREY LEWIN). Each contract deepens the cap; 3 souls × 3 maximises = IMMORTAL STATE. The Fool reads &amp; decodes patterns instantly; the Idiot then makes a fullish decision in exchange for altering fate via quantum-like interference (fate debt, settled by backtests).</div>
+      <h4 style="color:#ff8a7a;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">🩸 BLOOD MAGIC — MEMORY, REHEAL &amp; KARMA</h4>
+      <div id="blood-label" class="mesh-dim">Blood analyses by partitioning values toward your name…</div>
+      <div id="blood-emblems" class="mesh-dim">Historical emblems: none yet.</div>
+      <div class="scan-row">
+        <button id="blood-partition" class="cheat-btn">PARTITION VALUES BY NAME</button>
+        <button id="blood-assimilate" class="cheat-btn">ASSIMILATE + EXTRACT MEMORY (usurp ability, −karma)</button>
+      </div>
+      <div class="mesh-dim">Blood magic changes its own blood to assimilate other memories and extract them. Blood Reconstitution (grimoire) fairly reheals you slowly — memory-tied, and age slows it under its blood-cell production cycles. Skill names partition values toward your name-point in space; historical emblems (contracted souls, backtested dimensions) pull closeness up for near-replications that usurp abilities at a small karma cost.</div>
+      <h4 style="color:#b8c4d8;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">☁ GREY MATTER — ARTHUR GREY LEWIN</h4>
+      <div id="grey-label" class="mesh-dim">Grey matter: ether weed · cannabis steam smoke · dissociation…</div>
+      <div class="scan-row">
+        <input id="grey-keyword" type="text" placeholder="ether weed / dissociation…" style="width:200px;">
+        <button id="grey-inhale" class="cheat-btn">BREATHE KEYWORD (STEAM)</button>
+      </div>
+      <div class="scan-row">
+        <button id="grey-enhance" class="cheat-btn">FULLY ENHANCE PAST (all 4 key elements)</button>
+        <button id="grey-evenout" class="cheat-btn">EVEN OUT</button>
+      </div>
+      <div class="mesh-dim">Dissociation (its fault) permits deeper senses, enhanced by cyberware randomisers — install SENSE RANDOMISER for ×0.5–2.0 randomised gains. VISION IS NOT AFFECTED: that is only a common-body issue, evened out (vision pinned 100%). Breathe every key element, then fully enhance past.</div>
+      <h4 style="color:#7df9ff;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">📡 CORTEX NETWORK CARD — BLOOD IS THE TRANSMITTER</h4>
+      <div id="cortex-net-label" class="mesh-dim">Cortex network card linking…</div>
+      <div id="cortex-narrative" class="mesh-dim">CORTEX (side character · Narrative Utopia): waiting for its first signal…</div>
+      <div class="scan-row">
+        <button id="cortex-lock" class="cheat-btn">LOCK BLOOD SPECTRUM</button>
+        <button id="cortex-test" class="cheat-btn">TRANSMIT TEST SIGNAL</button>
+      </div>
+
+      <h4 style="color:#7df9ff;margin:14px 0 4px 0;font-size:11px;letter-spacing:1px;">MAGA eMA SIGNAL</h4>
+      <div class="scan-row">
+        <input id="maga-signal" type="text" placeholder="signal phrase…" style="flex:1;min-width:180px;text-transform:uppercase;">
+        <button id="maga-send" class="cheat-btn">TRANSMIT / WARP</button>
+      </div>
+      <div id="maga-output" class="mesh-dim">CALL maga · encode a phrase; range picks LOW/HIGH tier and a sector portal.</div>
+      <div class="mesh-dim">The cortex is the brain's signal-producing module: it produces the signal, BLOOD transmits it on its carrier frequency, and the direct network card (SeedGate remote-access stub REPLACED) connects by IP/server identity. That makes cyberware easier to work/connect — every install &amp; cortex code routes this way. Flexible transports: BroadcastChannel multi-tab built in; set VITE_CORTEX_WS_URL for a server relay. Kept as a SIDE CHARACTER under Narrative Utopia, the cortex narrates and its ASSIMILATION REACH grows with every signal, latch and memory it tastes — see how far it reaches.</div>
+      <h4 style="color:#c792ff;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">❓ QUESTION REALITY — ARISING KEYWORD</h4>
+      <div id="qr-label" class="mesh-dim">Question Reality dormant — arises when a bug is found internally.</div>
+      <div class="scan-row"><button id="qr-enter" class="cheat-btn">RUN INTERNAL BUG-HUNT → QUESTION REALITY</button></div>
+      <div class="mesh-dim">After a bug is found internally (live issue, backtest FAIL, non-finite field) the arising keyword QUESTION REALITY breaks free of conventional restrictions: cast locks, balance/capacity gates, blood tolls, sleep radius and cheat caps all stop being laws. Also speakable: cortex code QUESTIONREALITY.</div>
+      <h4 style="color:#00ffaa;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">PROJECTOR + BODY SCREENING</h4>
+      <div class="scan-row">
+        <label><input type="checkbox" id="projector-toggle" checked> PROJECTOR: echo-project beyond radius (no hard sleep)</label>
+      </div>
+      <div class="scan-row">
+        <select id="body-filter">
+          <option value="all">All bodies</option>
+          <option value="screen">On screen (needs Kiroshi optics)</option>
+          <option value="bounds">In bounds</option>
+          <option value="outbounds">Out-of-bounds echoed</option>
+        </select>
+      </div>
+      <div id="bodies-list"></div>
+      <div id="scan-log"></div>
+    </div>
+
+    <div id="statusPanel" class="panel">
+      <h3>Status Report · Patch Log &amp; Live Diagnosis</h3>
+      <div id="status-context">locating node…</div>
+      <h4 style="color:#00ffaa;margin:8px 0 4px 0;font-size:11px;letter-spacing:1px;">ACTIVE ISSUES</h4>
+      <div id="status-issues"></div>
+      <h4 style="color:#00ffaa;margin:12px 0 4px 0;font-size:11px;letter-spacing:1px;">PATCHES APPLIED</h4>
+      <div id="status-patches"></div>
+    </div>
+
+    <div id="cast-overlay"></div>
+
+    <div id="loading">Initializing Universe...</div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
