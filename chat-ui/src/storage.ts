@@ -30,7 +30,12 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    let merged: Settings = { ...DEFAULT_SETTINGS, ...parsed };
+    // Migrate old relative /v1 baseUrl to the direct local provider URL
+    if (merged.baseUrl === '/v1' || merged.baseUrl === '/v1/') {
+      merged = { ...merged, baseUrl: 'http://127.0.0.1:8081/v1' };
+    }
+    return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
