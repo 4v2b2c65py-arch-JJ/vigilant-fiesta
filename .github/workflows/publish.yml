@@ -14,6 +14,9 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -34,13 +37,13 @@ jobs:
         working-directory: vscode-ext
         run: npx vsce package
 
-      - name: Publish to marketplace
+      - name: Publish to marketplace (trusted publishing)
         working-directory: vscode-ext
         env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ -n "${{ inputs.version }}" ]; then
-            npx vsce publish "${{ inputs.version }}"
+          if [ -n "${INPUT_VERSION}" ]; then
+            npx vsce publish "${INPUT_VERSION}"
           else
             npx vsce publish
           fi
