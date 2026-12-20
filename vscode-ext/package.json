@@ -1,0 +1,80 @@
+{
+  "name": "kkqm-shadow-backend",
+  "displayName": "KKQM Shadow Backend",
+  "description": "VS Code extension with Python backend for GitHub release integration and auto code work",
+  "version": "1.0.0",
+  "publisher": "kkqm-shadow",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/4v2b2c65py-arch-JJ/vigilant-fiesta.git"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": [
+    "onCommand:kkqm-shadow.connect",
+    "onCommand:kkqm-shadow.downloadRelease",
+    "onCommand:kkqm-shadow.autoCode",
+    "onCommand:kkqm-shadow.status"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "kkqm-shadow.connect",
+        "title": "Connect to Python Backend",
+        "category": "KKQM Shadow"
+      },
+      {
+        "command": "kkqm-shadow.downloadRelease",
+        "title": "Download GitHub Release Asset",
+        "category": "KKQM Shadow"
+      },
+      {
+        "command": "kkqm-shadow.autoCode",
+        "title": "Auto Code Work",
+        "category": "KKQM Shadow"
+      },
+      {
+        "command": "kkqm-shadow.status",
+        "title": "Show Backend Status",
+        "category": "KKQM Shadow"
+      }
+    ],
+    "configuration": {
+      "type": "object",
+      "title": "KKQM Shadow Backend config",
+      "properties": {
+        "kkqm-shadow.backendPort": {
+          "type": "number",
+          "default": 8792,
+          "description": "Python backend server port"
+        },
+        "kkqm-shadow.githubRepo": {
+          "type": "string",
+          "default": "4v2b2c65py-arch-JJ/vigilant-fiesta",
+          "description": "GitHub repo for releases"
+        },
+        "kkqm-shadow.githubToken": {
+          "type": "string",
+          "default": "",
+          "description": "GitHub personal access token (optional)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "npm run compile && vsce package",
+    "publish": "vsce publish"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "vsce": "^2.15.0"
+  }
+}
