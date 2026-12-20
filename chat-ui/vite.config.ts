@@ -5,11 +5,10 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     port: 5173,
-    proxy: {
-      '/v1': {
-        target: 'http://127.0.0.1:8081',
-        changeOrigin: true,
-      },
-    },
+    // No proxy: raw direct connection to local provider, bypass CORS intermediaries
+  },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
   },
 });
